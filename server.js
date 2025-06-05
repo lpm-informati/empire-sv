@@ -84,6 +84,17 @@ app.post('/api/gastos', async (req, res) => {
   }
 });
 
+app.get('/api/gastos', async (req, res) => {
+  try {
+    const gastos = await Gasto.find();
+    res.status(200).json(gastos);
+  } catch (err) {
+    console.error('Error al obtener gastos:', err);
+    res.status(500).send('Error al obtener los gastos');
+  }
+});
+
+
 //modelo de venta
 const Sale = mongoose.model('Sale', new mongoose.Schema({
     items: Array,
