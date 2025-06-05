@@ -61,6 +61,29 @@ app.get('/POSprTest', async (req, res) => {
     }
 });
 
+//modelo gasto
+const gastoSchema = new mongoose.Schema({
+  nombre: String,
+  descripcion: String,
+  total: Number,
+  year: Number,
+  month: Number,
+  day: Number
+});
+
+const Gasto = mongoose.model('Gasto', gastoSchema, 'Gastos');
+
+app.post('/api/gastos', async (req, res) => {
+  try {
+    const nuevo = new Gasto(req.body);
+    await nuevo.save();
+    res.status(200).send(nuevo);
+  } catch (err) {
+    console.error('Error guardando gasto:', err);
+    res.status(500).send('Error interno al guardar gasto');
+  }
+});
+
 //modelo de venta
 const Sale = mongoose.model('Sale', new mongoose.Schema({
     items: Array,
