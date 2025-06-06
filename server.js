@@ -138,6 +138,7 @@ const Sale = mongoose.model('Sale', new mongoose.Schema({
         day: now.getDate(),
         time: now.toTimeString().split(' ')[0], // hh:mm:ss
         user,
+        branch, 
         date: formattedDate
       });
   
