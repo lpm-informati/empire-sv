@@ -125,7 +125,7 @@ const Sale = mongoose.model('Sale', new mongoose.Schema({
 
   app.post('/api/sales', async (req, res) => {
     try {
-      const { items, total, paymentMethod, user } = req.body;
+      const { items, total, paymentMethod, user, branch, isCotizacion } = req.body;
       console.log('Venta recibida:', req.body);
       
       const now = new Date();
