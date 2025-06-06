@@ -68,7 +68,8 @@ const gastoSchema = new mongoose.Schema({
   total: Number,
   year: Number,
   month: Number,
-  day: Number
+  day: Number,
+  Branch: String
 });
 
 const Gasto = mongoose.model('Gasto', gastoSchema, 'Gastos');
