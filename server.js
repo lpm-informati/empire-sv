@@ -117,6 +117,7 @@ const Sale = mongoose.model('Sale', new mongoose.Schema({
     day: Number,
     time: String,
     user: String,
+    branch: String,
     date: String
 
   }));
