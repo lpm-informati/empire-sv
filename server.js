@@ -94,6 +94,18 @@ app.get('/api/gastos', async (req, res) => {
   }
 });
 
+app.delete('/api/gastos/:id', async (req, res) => {
+  try {
+    const result = await Gasto.findByIdAndDelete(req.params.id);
+    if (!result) return res.status(404).send('Gasto no encontrado');
+    res.status(200).send('Gasto eliminado');
+  } catch (err) {
+    console.error('Error eliminando gasto:', err);
+    res.status(500).send('Error al eliminar gasto');
+  }
+});
+
+
 
 //modelo de venta
 const Sale = mongoose.model('Sale', new mongoose.Schema({
