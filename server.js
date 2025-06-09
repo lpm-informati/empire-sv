@@ -16,6 +16,15 @@ const authRoutes = require('./routes/api/auth');
 const now = new Date();
 const formattedDate = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
 
+const cors = require('cors');
+
+app.use(cors({
+  origin: ['http://localhost:3000', 'https://tu-frontend-en-produccion.com'], // agrega aquí tus dominios permitidos
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  credentials: true
+}));
+
+
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
