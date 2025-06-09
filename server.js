@@ -184,14 +184,13 @@ app.put('/api/sales/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
-    const ventaActualizada = await Venta.findByIdAndUpdate(id, updates, { new: true });
+    const ventaActualizada = await Sale.findByIdAndUpdate(id, updates, { new: true });
     res.json(ventaActualizada);
   } catch (err) {
     console.error('Error al actualizar venta:', err);
     res.status(500).send('Error al actualizar venta');
   }
 });
-
 
   
 app.put('/POSprTest/:id', async (req, res) => {
@@ -202,8 +201,6 @@ app.put('/POSprTest/:id', async (req, res) => {
     res.status(500).json({ error: 'Error al actualizar el producto' });
   }
 });
-
-
 
 const Cotizacion = mongoose.model('Cotizacion', new mongoose.Schema({
   items: Array,
