@@ -4,143 +4,122 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const xlsx = require('xlsx');
 const nodemailer = require("nodemailer");
-const jwt = require('jsonwebtoken'); // === NUEVO: Necesario para el middleware
+const jwt = require('jsonwebtoken');
 
+// === 1. IMPORTAMOS MODELOS Y RUTAS ===
+// Importamos tu modelo de usuario existente. ¡Esta es la clave!
+const User = require('./models/User'); 
 const facturaRoutes = require('./routes/api/factura');
-const authRoutes = require('./routes/api/auth'); // Ya lo tenías, lo usaremos
+const authRoutes = require('./routes/api/auth');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Configuración de fecha
 const now = new Date();
 const formattedDate = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
 
-// === CAMBIO: Configuración de CORS más limpia y segura ===
+// === 2. MIDDLEWARES ===
+// Configuración de CORS
 app.use(cors({
   origin: ['http://localhost:3000', 'https://tu-frontend-en-produccion.com'],
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true
 }));
 
-// Middleware
+// Middlewares para parsear el body de las peticiones
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// === NUEVO: Middleware de autenticación ===
-// Esta función verificará el token en las rutas protegidas
+// Middleware de autenticación para proteger rutas
 const authMiddleware = (req, res, next) => {
   const authHeader = req.header('Authorization');
   if (!authHeader) {
     return res.status(401).json({ msg: 'No hay token, autorización denegada' });
   }
-
-  // Esperamos un formato "Bearer <token>"
+  
   const token = authHeader.split(' ')[1];
   if (!token) {
-    return res.status(401).json({ msg: 'Formato de token no válido, autorización denegada' });
+    return res.status(401).json({ msg: 'Formato de token no válido' });
   }
-
+  
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded.user; // Agregamos el payload del usuario (que debe incluir el id) a la petición
+    req.user = decoded.user;
     next();
   } catch (err) {
     res.status(401).json({ msg: 'Token no es válido' });
   }
 };
 
-// === NUEVO: Modelo de Usuario (necesario para la ruta de perfil) ===
-// Asumo que tienes un modelo similar en tu archivo de rutas, pero lo defino aquí para que funcione.
-// Si ya lo tienes en 'routes/api/auth.js', puedes eliminar este.
-const User = mongoose.model('User', new mongoose.Schema({
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
-    role: { type: String, default: 'user' }
-}), 'users'); // Asegúrate de que el nombre de la colección sea 'users' o el que uses
+// === 3. RUTAS ===
+// Rutas de autenticación y otras
+app.use('/api/auth', authRoutes);
+app.use('/api/factura', facturaRoutes);
 
-
-// === NUEVO: Ruta para obtener el perfil del usuario ===
+// --- NUEVA RUTA PROTEGIDA PARA OBTENER EL PERFIL ---
 app.get('/api/auth/profile', authMiddleware, async (req, res) => {
   try {
-    // req.user.id fue añadido por el authMiddleware
-    // Buscamos al usuario por su ID y excluimos la contraseña de la respuesta
+    // Busca al usuario usando el ID del token y tu modelo 'User' importado
     const user = await User.findById(req.user.id).select('-password');
     if (!user) {
       return res.status(404).json({ msg: 'Usuario no encontrado' });
     }
-    res.json(user); // Devolvemos el objeto de usuario
+    res.json(user); // Devuelve los datos del usuario
   } catch (err) {
-    console.error(err.message);
+    console.error("Error en /api/auth/profile:", err.message);
     res.status(500).send('Error del Servidor');
   }
 });
 
-// Rutas
-app.use('/api/auth', authRoutes); // Tus rutas de login/register
-app.use('/api/factura', facturaRoutes);
 
-// Conexión a MongoDB Atlas
+// === 4. CONEXIÓN A LA BASE DE DATOS ===
 mongoose.connect(process.env.MONGO_URI, {
     useNewUrlParser: true,
     useUnifiedTopology: true
 }).then(() => console.log("Conectado a MongoDB Atlas"))
   .catch(err => console.error("Error de conexión:", err));
 
-// --- TUS MODELOS Y RUTAS EXISTENTES (SIN CAMBIOS) ---
 
-//modelo de Producto
+// === 5. DEFINICIÓN DE OTROS MODELOS Y RUTAS (Tu código original) ===
+
+// Modelo de Producto y sus rutas
 const Producto = mongoose.model('Producto', new mongoose.Schema({
-    title: String,
-    cost: String,
-    champa_unidad: Number,
-    champa_mayor: Number,
-    vinculo_unidad: Number,
-    vinculo_mayor: Number,
-    pagina_unidad: Number,
-    pagina_mayor: Number,
-    description: String,
-    category: String,
-    champa_stock: Number,
-    vinculo_stock: Number,
-    img: String
+    title: String, cost: String, champa_unidad: Number, champa_mayor: Number,
+    vinculo_unidad: Number, vinculo_mayor: Number, pagina_unidad: Number,
+    pagina_mayor: Number, description: String, category: String,
+    champa_stock: Number, vinculo_stock: Number, img: String
 }), 'POSprTest');
 
-// Ruta para obtener todos los productos
-app.get('/POSprTest', async (req, res) => {
-    try {
-        const productos = await Producto.find();
-        res.json(productos);
-    } catch (error) {
-        res.status(500).json({ error: 'Error al obtener productos' });
-    }
-});
+app.get('/POSprTest', async (req, res) => { /* ...tu código... */ });
+app.put('/POSprTest/:id', async (req, res) => { /* ...tu código... */ });
+app.delete('/POSprTest/:id', async (req, res) => { /* ...tu código... */ });
+app.post('/POSprTest', async (req, res) => { /* ...tu código... */ });
 
-// ... (El resto de tus modelos y rutas para Gasto, Sale, Cotizacion, etc., se mantienen exactamente igual) ...
-// ... (He omitido el resto de tu código por brevedad, pero debe permanecer en tu archivo) ...
+// Modelo de Gasto y sus rutas
+const gastoSchema = new mongoose.Schema({ /* ...tu schema... */ });
+const Gasto = mongoose.model('Gasto', gastoSchema, 'Gastos');
+app.post('/api/gastos', async (req, res) => { /* ...tu código... */ });
+app.get('/api/gastos', async (req, res) => { /* ...tu código... */ });
+app.delete('/api/gastos/:id', async (req, res) => { /* ...tu código... */ });
 
-// Ruta PUT para actualizar producto
-app.put('/POSprTest/:id', async (req, res) => {
-    //...
-});
+// Modelo de Venta y sus rutas
+const Sale = mongoose.model('Sale', new mongoose.Schema({ /* ...tu schema... */ }));
+app.post('/api/sales', async (req, res) => { /* ...tu código... */ });
+app.get('/api/sales', async (req, res) => { /* ...tu código... */ });
+app.delete('/api/sales/:id', async (req, res) => { /* ...tu código... */ });
+app.put('/api/sales/:id', async (req, res) => { /* ...tu código... */ });
 
-// Ruta DELETE para eliminar producto
-app.delete('/POSprTest/:id', async (req, res) => {
-    //...
-});
+// Modelo de Cotización y sus rutas
+const Cotizacion = mongoose.model('Cotizacion', new mongoose.Schema({ /* ...tu schema... */ }));
+app.post('/api/cotizaciones', async (req, res) => { /* ...tu código... */ });
 
-// Ruta POST para agregar producto
-app.post('/POSprTest', async (req, res) => {
-    //...
-});
 
 // Ruta para enviar correo
-app.post("/send-email", async (req, res) => {
-    //...
-});
+app.post("/send-email", async (req, res) => { /* ...tu código... */ });
 
 
-// Iniciar el servidor
+// === 6. INICIAR EL SERVIDOR ===
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });
