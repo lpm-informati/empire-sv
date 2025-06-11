@@ -6,9 +6,8 @@ const xlsx = require('xlsx');
 const nodemailer = require("nodemailer");
 const jwt = require('jsonwebtoken');
 
-// === 1. IMPORTAMOS MODELOS Y RUTAS ===
-// Importamos tu modelo de usuario existente. ¡Esta es la clave!
-const User = require('./models/user'); 
+// Importamos modelos y rutas
+const User = require('./models/User'); 
 const facturaRoutes = require('./routes/api/factura');
 const authRoutes = require('./routes/api/auth');
 
@@ -19,15 +18,14 @@ const PORT = process.env.PORT || 5000;
 const now = new Date();
 const formattedDate = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
 
-// === 2. MIDDLEWARES ===
 // Configuración de CORS
 app.use(cors({
-  origin: ['http://localhost:3000', 'https://empire-sv.onrender.com'],
+  origin: ['http://localhost:3000', 'https://tu-frontend-en-produccion.com'],
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true
 }));
 
-// Middlewares para parsear el body de las peticiones
+// Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -37,12 +35,10 @@ const authMiddleware = (req, res, next) => {
   if (!authHeader) {
     return res.status(401).json({ msg: 'No hay token, autorización denegada' });
   }
-  
   const token = authHeader.split(' ')[1];
   if (!token) {
     return res.status(401).json({ msg: 'Formato de token no válido' });
   }
-  
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded.user;
@@ -52,38 +48,32 @@ const authMiddleware = (req, res, next) => {
   }
 };
 
-// === 3. RUTAS ===
-// Rutas de autenticación y otras
-app.use('/api/auth', authRoutes);
-app.use('/api/factura', facturaRoutes);
-
-// --- NUEVA RUTA PROTEGIDA PARA OBTENER EL PERFIL ---
-app.get('/api/auth/profile', authMiddleware, async (req, res) => {
-  try {
-    // Busca al usuario usando el ID del token y tu modelo 'User' importado
-    const user = await User.findById(req.user.id).select('-password');
-    if (!user) {
-      return res.status(404).json({ msg: 'Usuario no encontrado' });
-    }
-    res.json(user); // Devuelve los datos del usuario
-  } catch (err) {
-    console.error("Error en /api/auth/profile:", err.message);
-    res.status(500).send('Error del Servidor');
-  }
-});
-
-
-// === 4. CONEXIÓN A LA BASE DE DATOS ===
+// Conexión a MongoDB Atlas
 mongoose.connect(process.env.MONGO_URI, {
     useNewUrlParser: true,
     useUnifiedTopology: true
 }).then(() => console.log("Conectado a MongoDB Atlas"))
   .catch(err => console.error("Error de conexión:", err));
 
+// === RUTAS DE API ===
+app.use('/api/auth', authRoutes);
+app.use('/api/factura', facturaRoutes);
 
-// === 5. DEFINICIÓN DE OTROS MODELOS Y RUTAS (Tu código original) ===
+// Ruta protegida para obtener el perfil del usuario
+app.get('/api/auth/profile', authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('-password');
+    if (!user) {
+      return res.status(404).json({ msg: 'Usuario no encontrado' });
+    }
+    res.json(user);
+  } catch (err) {
+    console.error("Error en /api/auth/profile:", err.message);
+    res.status(500).send('Error del Servidor');
+  }
+});
 
-// Modelo de Producto y sus rutas
+// --- RUTAS DE PRODUCTOS ---
 const Producto = mongoose.model('Producto', new mongoose.Schema({
     title: String, cost: String, champa_unidad: Number, champa_mayor: Number,
     vinculo_unidad: Number, vinculo_mayor: Number, pagina_unidad: Number,
@@ -91,35 +81,175 @@ const Producto = mongoose.model('Producto', new mongoose.Schema({
     champa_stock: Number, vinculo_stock: Number, img: String
 }), 'POSprTest');
 
-app.get('/POSprTest', async (req, res) => { /* ...tu código... */ });
-app.put('/POSprTest/:id', async (req, res) => { /* ...tu código... */ });
-app.delete('/POSprTest/:id', async (req, res) => { /* ...tu código... */ });
-app.post('/POSprTest', async (req, res) => { /* ...tu código... */ });
+app.get('/api/productos', async (req, res) => {
+    try {
+        const productos = await Producto.find();
+        res.json(productos);
+    } catch (error) {
+        res.status(500).json({ error: 'Error al obtener productos' });
+    }
+});
 
-// Modelo de Gasto y sus rutas
-const gastoSchema = new mongoose.Schema({ /* ...tu schema... */ });
+app.post('/api/productos', async (req, res) => {
+  try {
+    const nuevoProducto = new Producto(req.body);
+    const guardado = await nuevoProducto.save();
+    res.status(201).json(guardado);
+  } catch (error) {
+    console.error('Error al agregar producto:', error);
+    res.status(500).json({ error: 'Error al agregar producto' });
+  }
+});
+
+app.put('/api/productos/:id', async (req, res) => {
+  try {
+    const updated = await Producto.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: 'Error al actualizar el producto' });
+  }
+});
+
+app.delete('/api/productos/:id', async (req, res) => {
+  try {
+    await Producto.findByIdAndDelete(req.params.id);
+    res.status(200).json({ message: 'Producto eliminado correctamente' });
+  } catch (error) {
+    console.error('Error al eliminar producto:', error);
+    res.status(500).json({ error: 'Error al eliminar el producto' });
+  }
+});
+
+// --- RUTAS DE GASTOS ---
+const gastoSchema = new mongoose.Schema({
+  nombre: String, descripcion: String, total: Number,
+  year: Number, month: Number, day: Number, branch: String
+});
 const Gasto = mongoose.model('Gasto', gastoSchema, 'Gastos');
-app.post('/api/gastos', async (req, res) => { /* ...tu código... */ });
-app.get('/api/gastos', async (req, res) => { /* ...tu código... */ });
-app.delete('/api/gastos/:id', async (req, res) => { /* ...tu código... */ });
 
-// Modelo de Venta y sus rutas
-const Sale = mongoose.model('Sale', new mongoose.Schema({ /* ...tu schema... */ }));
-app.post('/api/sales', async (req, res) => { /* ...tu código... */ });
-app.get('/api/sales', async (req, res) => { /* ...tu código... */ });
-app.delete('/api/sales/:id', async (req, res) => { /* ...tu código... */ });
-app.put('/api/sales/:id', async (req, res) => { /* ...tu código... */ });
+app.post('/api/gastos', async (req, res) => {
+  try {
+    const nuevo = new Gasto(req.body);
+    await nuevo.save();
+    res.status(200).send(nuevo);
+  } catch (err) {
+    console.error('Error guardando gasto:', err);
+    res.status(500).send('Error interno al guardar gasto');
+  }
+});
 
-// Modelo de Cotización y sus rutas
-const Cotizacion = mongoose.model('Cotizacion', new mongoose.Schema({ /* ...tu schema... */ }));
-app.post('/api/cotizaciones', async (req, res) => { /* ...tu código... */ });
+app.get('/api/gastos', async (req, res) => {
+  try {
+    const gastos = await Gasto.find();
+    res.status(200).json(gastos);
+  } catch (err) {
+    console.error('Error al obtener gastos:', err);
+    res.status(500).send('Error al obtener los gastos');
+  }
+});
 
+app.delete('/api/gastos/:id', async (req, res) => {
+  try {
+    const result = await Gasto.findByIdAndDelete(req.params.id);
+    if (!result) return res.status(404).send('Gasto no encontrado');
+    res.status(200).send('Gasto eliminado');
+  } catch (err) {
+    console.error('Error eliminando gasto:', err);
+    res.status(500).send('Error al eliminar gasto');
+  }
+});
 
-// Ruta para enviar correo
-app.post("/send-email", async (req, res) => { /* ...tu código... */ });
+// --- RUTAS DE VENTAS (SALES) ---
+const Sale = mongoose.model('Sale', new mongoose.Schema({
+    items: Array, total: Number, paymentMethod: String,
+    year: Number, month: Number, day: Number, time: String,
+    user: String, branch: String, date: String
+}));
+  
+app.post('/api/sales', async (req, res) => {
+  try {
+    const { items, total, paymentMethod, user, branch } = req.body;
+    const now = new Date();
+    const newSale = new Sale({
+      items, total, paymentMethod, user, branch,
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      day: now.getDate(),
+      time: now.toTimeString().split(' ')[0],
+      date: formattedDate
+    });
+    await newSale.save();
+    res.status(201).json({ message: 'Venta registrada con éxito' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Error al guardar la venta' });
+  }
+});
 
+app.get('/api/sales', async (req, res) => {
+  try {
+    const ventas = await Sale.find();
+    res.json(ventas);
+  } catch (err) {
+    console.error('Error al obtener ventas:', err);
+    res.status(500).json({ error: 'Error al obtener ventas' });
+  }
+});
 
-// === 6. INICIAR EL SERVIDOR ===
+app.delete('/api/sales/:id', async (req, res) => {
+  try {
+    await Sale.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Venta eliminada' });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al eliminar venta' });
+  }
+});
+
+app.put('/api/sales/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+    const ventaActualizada = await Sale.findByIdAndUpdate(id, updates, { new: true });
+    res.json(ventaActualizada);
+  } catch (err) {
+    console.error('Error al actualizar venta:', err);
+    res.status(500).send('Error al actualizar venta');
+  }
+});
+
+// --- RUTAS DE COTIZACIONES ---
+const Cotizacion = mongoose.model('Cotizacion', new mongoose.Schema({
+  items: Array, total: Number, paymentMethod: String,
+  user: String, date: { type: Date, default: Date.now }
+}));
+
+app.post('/api/cotizaciones', async (req, res) => {
+  try {
+    const nuevaCotizacion = new Cotizacion(req.body);
+    await nuevaCotizacion.save();
+    res.status(201).json({ message: 'Cotización registrada' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Error al guardar la cotización' });
+  }
+});
+
+// --- RUTA PARA ENVIAR CORREO ---
+app.post("/send-email", async (req, res) => {
+  const { name, email, message, cart } = req.body;
+  const cartTable = `...`; // Tu lógica para la tabla HTML
+  const mailOptions = { /* ...tus opciones... */ };
+  const transporter = nodemailer.createTransport({ /* ...tu config... */ });
+  try {
+      await transporter.sendMail(mailOptions);
+      res.status(200).json({ success: true, message: "Correo enviado con éxito" });
+  } catch (error) {
+      console.error(error);
+      res.status(500).json({ success: false, message: "Error al enviar el correo" });
+  }
+});
+
+// Iniciar el servidor
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });
