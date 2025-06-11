@@ -22,7 +22,7 @@ const formattedDate = `${String(now.getDate()).padStart(2, '0')}-${String(now.ge
 // === 2. MIDDLEWARES ===
 // Configuración de CORS
 app.use(cors({
-  origin: ['http://localhost:3000', 'https://tu-frontend-en-produccion.com'],
+  origin: ['http://localhost:3000', 'https://empire-sv.onrender.com'],
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true
 }));
