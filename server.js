@@ -8,7 +8,7 @@ const jwt = require('jsonwebtoken');
 
 // === 1. IMPORTAMOS MODELOS Y RUTAS ===
 // Importamos tu modelo de usuario existente. ¡Esta es la clave!
-const User = require('./models/User'); 
+const User = require('./models/user'); 
 const facturaRoutes = require('./routes/api/factura');
 const authRoutes = require('./routes/api/auth');
 
