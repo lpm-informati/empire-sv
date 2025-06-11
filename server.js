@@ -7,7 +7,7 @@ const nodemailer = require("nodemailer");
 const jwt = require('jsonwebtoken');
 
 // Importamos modelos y rutas
-const User = require('./models/User'); 
+const user = require('./models/user'); 
 const facturaRoutes = require('./routes/api/factura');
 const authRoutes = require('./routes/api/auth');
 
@@ -62,7 +62,7 @@ app.use('/api/factura', facturaRoutes);
 // Ruta protegida para obtener el perfil del usuario
 app.get('/api/auth/profile', authMiddleware, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select('-password');
+    const user = await user.findById(req.user.id).select('-password');
     if (!user) {
       return res.status(404).json({ msg: 'Usuario no encontrado' });
     }
