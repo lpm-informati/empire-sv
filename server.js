@@ -168,10 +168,21 @@ const Sale = mongoose.model('Sale', new mongoose.Schema({
   
 app.post('/api/sales', async (req, res) => {
   try {
-    const { items, total, paymentMethod, user, branch } = req.body;
+    const { items, total, paymentMethods, user, branch } = req.body;
+    // Validación simple para asegurar que los datos correctos están llegando
+    if (!paymentMethods || !Array.isArray(paymentMethods) || paymentMethods.length === 0) {
+        return res.status(400).json({ error: 'El método de pago es inválido o no fue proporcionado.' });
+    }
     const now = new Date();
     const newSale = new Sale({
-      items, total, paymentMethod, user, branch,
+      items,
+      total, 
+      paymentMethods: [{
+        method: String, // 'Efectivo', 'Débito', etc.
+        amount: Number  // Monto pagado con este método
+      }], 
+      user, 
+      branch,
       year: now.getFullYear(),
       month: now.getMonth() + 1,
       day: now.getDate(),
