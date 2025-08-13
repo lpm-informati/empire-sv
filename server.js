@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 5000;
 
 // Configuración de fecha
 const now = new Date();
-const formattedDate = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+//const formattedDate = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
 
 // Configuración de CORS
 app.use(cors({
@@ -163,7 +163,7 @@ app.delete('/api/gastos/:id', async (req, res) => {
 const Sale = mongoose.model('Sale', new mongoose.Schema({
     items: Array, total: Number, paymentMethod: String,
     year: Number, month: Number, day: Number, time: String,
-    user: String, branch: String, date: String
+    user: String, branch: String, date: { type: Date, default: Date.now }
 }));
   
 app.post('/api/sales', async (req, res) => {
@@ -181,13 +181,14 @@ app.post('/api/sales', async (req, res) => {
         method: String, // 'Efectivo', 'Débito', etc.
         amount: Number  // Monto pagado con este método
       }], 
+      paymentMethod: String, // Mantener para retrocompatibilidad
       user, 
       branch,
       year: now.getFullYear(),
       month: now.getMonth() + 1,
       day: now.getDate(),
       time: now.toTimeString().split(' ')[0],
-      date: formattedDate
+      date: { type: Date, default: Date.now } 
     });
     await newSale.save();
     res.status(201).json({ message: 'Venta registrada con éxito' });
