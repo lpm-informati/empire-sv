@@ -278,6 +278,66 @@ app.post('/api/cotizaciones', async (req, res) => {
   }
 });
 
+// --- RUTAS PARA PRODUCTOS VIGILADOS (CIERRE ESPECIAL) ---
+const trackedProductSchema = new mongoose.Schema({
+    // Usamos el título del producto como identificador único.
+    productTitle: {
+        type: String,
+        required: true,
+        unique: true // Esto previene que se añada el mismo producto dos veces.
+    }
+});
+
+const TrackedProduct = mongoose.model('TrackedProduct', trackedProductSchema, 'TrackedProducts');
+
+// GET: Obtener la lista de todos los productos vigilados
+app.get('/api/tracked-products', async (req, res) => {
+    try {
+        const products = await TrackedProduct.find().sort({ productTitle: 1 }); // Ordenados alfabéticamente
+        res.json(products);
+    } catch (err) {
+        console.error('Error al obtener productos vigilados:', err);
+        res.status(500).json({ error: 'Error interno del servidor.' });
+    }
+});
+
+// POST: Añadir un nuevo producto a la lista de vigilancia
+app.post('/api/tracked-products', async (req, res) => {
+    try {
+        const { productTitle } = req.body;
+        if (!productTitle) {
+            return res.status(400).json({ error: 'El título del producto es requerido.' });
+        }
+        const newTrackedProduct = new TrackedProduct({ productTitle });
+        await newTrackedProduct.save();
+        res.status(201).json(newTrackedProduct);
+    } catch (err) {
+        // Si el error es por duplicado (código 11000), enviamos un mensaje amigable.
+        if (err.code === 11000) {
+            return res.status(409).json({ error: 'Este producto ya está siendo vigilado.' });
+        }
+        console.error('Error al añadir producto vigilado:', err);
+        res.status(500).json({ error: 'Error interno del servidor.' });
+    }
+});
+
+// DELETE: Quitar un producto de la lista de vigilancia
+app.delete('/api/tracked-products/:title', async (req, res) => {
+    try {
+        // Usamos el título que viene en la URL para encontrar y eliminar el producto.
+        const title = decodeURIComponent(req.params.title);
+        const result = await TrackedProduct.findOneAndDelete({ productTitle: title });
+        
+        if (!result) {
+            return res.status(404).json({ error: 'Producto no encontrado en la lista de vigilancia.' });
+        }
+        res.status(200).json({ message: 'Producto quitado de la lista de vigilancia.' });
+    } catch (err) {
+        console.error('Error al eliminar producto vigilado:', err);
+        res.status(500).json({ error: 'Error interno del servidor.' });
+    }
+});
+
 // --- RUTA PARA ENVIAR CORREO ---
 app.post("/send-email", async (req, res) => {
   const { name, email, message, cart } = req.body;
