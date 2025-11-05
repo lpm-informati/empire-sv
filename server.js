@@ -77,7 +77,7 @@ const Producto = mongoose.model('Producto', new mongoose.Schema({
     vinculo_unidad: Number, vinculo_mayor: Number, pagina_unidad: Number,
     pagina_mayor: Number, description: String, category: String,
     champa_stock: Number, vinculo_stock: Number, img: String,gastronomicos_unidad: Number,
-    gastronomicos_stock: Number
+    gastronomicos_stock: Number,ProductGroup: String
 }), 'POSProducts');
 
 app.get('/api/productos', async (req, res) => {
