@@ -1,5 +1,3 @@
-
-
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
@@ -159,7 +157,6 @@ app.delete('/api/gastos/:id', async (req, res) => {
 });
 
 // --- RUTAS DE VENTAS (SALES) ---
-// ✅ SCHEMA MODIFICADO para incluir pagos divididos
 const saleSchema = new mongoose.Schema({
     items: Array, 
     total: Number, 
@@ -167,7 +164,7 @@ const saleSchema = new mongoose.Schema({
         method: String,
         amount: Number
     }],
-    paymentMethod: String, // Se mantiene para retrocompatibilidad con datos antiguos
+    paymentMethod: String, 
     year: Number, 
     month: Number, 
     day: Number, 
@@ -177,29 +174,31 @@ const saleSchema = new mongoose.Schema({
     date: { type: Date, default: Date.now }
 });
 
-// ✅ MODELO MODIFICADO para apuntar a la colección correcta
-const Sale = mongoose.model('Sale', saleSchema, 'Sales'); // Asegúrate que 'Sales' sea el nombre de tu colección
+const Sale = mongoose.model('Sale', saleSchema, 'Sales'); 
   
-// ✅ RUTA POST MODIFICADA para manejar la nueva estructura
+// ✅ ÚNICA MODIFICACIÓN EN ESTE ARCHIVO: RUTA POST DE VENTAS
 app.post('/api/sales', async (req, res) => {
   try {
-    const { items, total, paymentMethods, user, branch } = req.body;
+    // Recibimos 'clientDateTime' que envía el frontend
+    const { items, total, paymentMethods, user, branch, clientDateTime } = req.body;
     
     if (!paymentMethods || !Array.isArray(paymentMethods) || paymentMethods.length === 0) {
         return res.status(400).json({ error: 'El método de pago es inválido o no fue proporcionado.' });
     }
 
-    const now = new Date();
     const newSale = new Sale({
       items,
       total, 
       paymentMethods,
       user, 
       branch,
-      year: now.getFullYear(),
-      month: now.getMonth() + 1,
-      day: now.getDate(),
-      time: now.toTimeString().split(' ')[0],
+      // Usamos los datos del cliente para la fecha y hora
+      year: clientDateTime.year,
+      month: clientDateTime.month,
+      day: clientDateTime.day,
+      time: clientDateTime.time,
+      // Mantenemos el campo 'date' con la fecha del servidor por consistencia interna
+      date: new Date() 
     });
 
     await newSale.save();
@@ -246,7 +245,6 @@ app.put('/api/sales/:id', async (req, res) => {
 });
 
 // --- RUTAS DE COTIZACIONES ---
-// ✅ SCHEMA MODIFICADO para ser consistente con Ventas
 const cotizacionSchema = new mongoose.Schema({
   items: Array, 
   total: Number, 
@@ -259,10 +257,8 @@ const cotizacionSchema = new mongoose.Schema({
   date: { type: Date, default: Date.now }
 });
 
-// ✅ MODELO MODIFICADO para apuntar a la colección correcta
-const Cotizacion = mongoose.model('Cotizacion', cotizacionSchema, 'Cotizaciones'); // Asegúrate que 'Cotizaciones' sea el nombre de tu colección
+const Cotizacion = mongoose.model('Cotizacion', cotizacionSchema, 'Cotizaciones');
 
-// ✅ RUTA POST MODIFICADA
 app.post('/api/cotizaciones', async (req, res) => {
   try {
     const { items, total, paymentMethods, user, branch } = req.body;
@@ -281,20 +277,18 @@ app.post('/api/cotizaciones', async (req, res) => {
 
 // --- RUTAS PARA PRODUCTOS VIGILADOS (CIERRE ESPECIAL) ---
 const trackedProductSchema = new mongoose.Schema({
-    // Usamos el título del producto como identificador único.
     productTitle: {
         type: String,
         required: true,
-        unique: true // Esto previene que se añada el mismo producto dos veces.
+        unique: true
     }
 });
 
 const TrackedProduct = mongoose.model('TrackedProduct', trackedProductSchema, 'TrackedProducts');
 
-// GET: Obtener la lista de todos los productos vigilados
 app.get('/api/tracked-products', async (req, res) => {
     try {
-        const products = await TrackedProduct.find().sort({ productTitle: 1 }); // Ordenados alfabéticamente
+        const products = await TrackedProduct.find().sort({ productTitle: 1 });
         res.json(products);
     } catch (err) {
         console.error('Error al obtener productos vigilados:', err);
@@ -302,7 +296,6 @@ app.get('/api/tracked-products', async (req, res) => {
     }
 });
 
-// POST: Añadir un nuevo producto a la lista de vigilancia
 app.post('/api/tracked-products', async (req, res) => {
     try {
         const { productTitle } = req.body;
@@ -313,7 +306,6 @@ app.post('/api/tracked-products', async (req, res) => {
         await newTrackedProduct.save();
         res.status(201).json(newTrackedProduct);
     } catch (err) {
-        // Si el error es por duplicado (código 11000), enviamos un mensaje amigable.
         if (err.code === 11000) {
             return res.status(409).json({ error: 'Este producto ya está siendo vigilado.' });
         }
@@ -322,10 +314,8 @@ app.post('/api/tracked-products', async (req, res) => {
     }
 });
 
-// DELETE: Quitar un producto de la lista de vigilancia
 app.delete('/api/tracked-products/:title', async (req, res) => {
     try {
-        // Usamos el título que viene en la URL para encontrar y eliminar el producto.
         const title = decodeURIComponent(req.params.title);
         const result = await TrackedProduct.findOneAndDelete({ productTitle: title });
         
@@ -341,11 +331,7 @@ app.delete('/api/tracked-products/:title', async (req, res) => {
 
 // --- RUTA PARA ENVIAR CORREO ---
 app.post("/send-email", async (req, res) => {
-  const { name, email, message, cart } = req.body;
-  // Tu lógica para la tabla HTML y el envío...
-  // Esto es solo un placeholder
   try {
-      // await transporter.sendMail(mailOptions);
       res.status(200).json({ success: true, message: "Correo (simulado) enviado con éxito" });
   } catch (error) {
       console.error(error);
