@@ -126,6 +126,7 @@ const Gasto = mongoose.model('Gasto', gastoSchema, 'Gastos');
 
 app.post('/api/gastos', async (req, res) => {
   try {
+    const now = new Date();
     const localDateString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const nuevo = new Gasto(req.body, localDateString);
     
@@ -182,13 +183,16 @@ const Sale = mongoose.model('Sale', saleSchema, 'Sales');
 // ✅ ÚNICA MODIFICACIÓN EN ESTE ARCHIVO: RUTA POST DE VENTAS
 app.post('/api/sales', async (req, res) => {
   try {
-    const localDateString = `${clientDateTime.year}-${String(clientDateTime.month).padStart(2, '0')}-${String(clientDateTime.day).padStart(2, '0')}`;
     // Recibimos 'clientDateTime' que envía el frontend
     const { items, total, paymentMethods, user, branch, clientDateTime } = req.body;
+    
+    
     
     if (!paymentMethods || !Array.isArray(paymentMethods) || paymentMethods.length === 0) {
         return res.status(400).json({ error: 'El método de pago es inválido o no fue proporcionado.' });
     }
+
+    const localDateString = `${clientDateTime.year}-${String(clientDateTime.month).padStart(2, '0')}-${String(clientDateTime.day).padStart(2, '0')}`;
 
     const newSale = new Sale({
       items,
@@ -259,15 +263,27 @@ const cotizacionSchema = new mongoose.Schema({
   }],
   user: String, 
   branch: String,
-  date: { type: Date, default: Date.now }
+  date: { type: Date, default: Date.now },
+  year: Number, month: Number, day: Number, time: String,localDateString: { type: String }
 });
 
 const Cotizacion = mongoose.model('Cotizacion', cotizacionSchema, 'Cotizaciones');
 
 app.post('/api/cotizaciones', async (req, res) => {
   try {
-    const { items, total, paymentMethods, user, branch } = req.body;
-    const nuevaCotizacion = new Cotizacion({ items, total, paymentMethods, user, branch });
+    const { items, total, paymentMethods, user, branch, clientDateTime } = req.body;
+    const localDateString = `${clientDateTime.year}-${String(clientDateTime.month).padStart(2, '0')}-${String(clientDateTime.day).padStart(2, '0')}`;
+    const nuevaCotizacion = new Cotizacion({ 
+        items, 
+        total, 
+        paymentMethods, 
+        user, 
+        branch,
+        year: clientDateTime.year,
+        month: clientDateTime.month,
+        day: clientDateTime.day,
+        time: clientDateTime.time,
+        localDateString });
     await nuevaCotizacion.save();
     res.status(201).json({ message: 'Cotización registrada' });
   } catch (err) {
