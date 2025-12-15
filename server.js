@@ -350,6 +350,67 @@ app.delete('/api/tracked-products/:title', async (req, res) => {
     }
 });
 
+// --- RUTAS PARA HISTORIAL DE CIERRES DE CAJA ---
+const historialCierreSchema = new mongoose.Schema({
+    // Identificadores únicos
+    fecha: { type: String, required: true }, // 'YYYY-MM-DD'
+    branch: { type: String, required: true },
+
+    // "Foto" de los datos al momento de guardar
+    montoApertura: Number,
+    efectivoEnCaja: Number,
+    totalVentas: Number,
+    totalGastos: Number,
+    totalEsperado: Number,
+    diferencia: Number,
+    
+    // Guardamos los detalles para un reporte completo
+    detallesVentas: [{
+        metodo: String,
+        total: Number
+    }],
+    detallesGastos: [{
+        nombre: String,
+        total: Number
+    }],
+
+    // Metadata
+    guardadoPor: { type: String },
+    guardadoEn: { type: Date, default: Date.now }
+});
+
+// Índice para asegurar que solo haya un cierre por día y sucursal
+//historialCierreSchema.index({ fecha: 1, branch: 1 }, { unique: true });
+
+const HistorialCierre = mongoose.model('HistorialCierre', historialCierreSchema, 'HistorialCierres');
+
+// GET: Obtener todos los cierres guardados, del más reciente al más antiguo
+app.get('/api/historial-cierres', async (req, res) => {
+    try {
+        const historial = await HistorialCierre.find().sort({ fecha: -1, branch: 1 });
+        res.json(historial);
+    } catch (err) {
+        console.error('Error al obtener historial de cierres:', err);
+        res.status(500).json({ error: 'Error interno del servidor.' });
+    }
+});
+
+// Reemplaza tu ruta POST /api/historial-cierres con esta para que siempre cree un nuevo registro
+app.post('/api/historial-cierres', async (req, res) => {
+    try {
+        // Ya no usamos upsert, simplemente creamos un nuevo documento cada vez
+        const nuevoCierre = new HistorialCierre({
+            ...req.body,
+            guardadoEn: new Date()
+        });
+        await nuevoCierre.save();
+        res.status(201).json({ message: 'Cierre guardado en el historial.', data: nuevoCierre });
+    } catch (err) {
+        console.error('Error al guardar en historial de cierres:', err);
+        res.status(500).json({ error: 'Error interno del servidor.' });
+    }
+});
+
 // --- RUTA PARA ENVIAR CORREO ---
 app.post("/send-email", async (req, res) => {
   try {
