@@ -120,13 +120,15 @@ app.delete('/api/productos/:id', async (req, res) => {
 // --- RUTAS DE GASTOS ---
 const gastoSchema = new mongoose.Schema({
   nombre: String, descripcion: String, total: Number,
-  year: Number, month: Number, day: Number, branch: String
+  year: Number, month: Number, day: Number, branch: String, localDateString: { type: String, required: true }
 });
 const Gasto = mongoose.model('Gasto', gastoSchema, 'Gastos');
 
 app.post('/api/gastos', async (req, res) => {
   try {
-    const nuevo = new Gasto(req.body);
+    const localDateString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const nuevo = new Gasto(req.body, localDateString);
+    
     await nuevo.save();
     res.status(200).send(nuevo);
   } catch (err) {
@@ -171,7 +173,8 @@ const saleSchema = new mongoose.Schema({
     time: String,
     user: String, 
     branch: String, 
-    date: { type: Date, default: Date.now }
+    date: { type: Date, default: Date.now },
+    localDateString: { type: String, required: true }
 });
 
 const Sale = mongoose.model('Sale', saleSchema, 'Sales'); 
@@ -179,6 +182,7 @@ const Sale = mongoose.model('Sale', saleSchema, 'Sales');
 // ✅ ÚNICA MODIFICACIÓN EN ESTE ARCHIVO: RUTA POST DE VENTAS
 app.post('/api/sales', async (req, res) => {
   try {
+    const localDateString = `${clientDateTime.year}-${String(clientDateTime.month).padStart(2, '0')}-${String(clientDateTime.day).padStart(2, '0')}`;
     // Recibimos 'clientDateTime' que envía el frontend
     const { items, total, paymentMethods, user, branch, clientDateTime } = req.body;
     
@@ -198,7 +202,8 @@ app.post('/api/sales', async (req, res) => {
       day: clientDateTime.day,
       time: clientDateTime.time,
       // Mantenemos el campo 'date' con la fecha del servidor por consistencia interna
-      date: new Date() 
+      date: new Date(),
+      localDateString
     });
 
     await newSale.save();
