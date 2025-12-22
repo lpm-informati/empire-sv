@@ -230,7 +230,8 @@ app.post('/api/sales', async (req, res) => {
 
 app.get('/api/sales', async (req, res) => {
   try {
-    const ventas = await Sale.find();
+    // ✅ USA .populate() PARA TRAER LOS DATOS DEL CLIENTE
+    const ventas = await Sale.find().populate('facturaClienteId').sort({ date: -1, time: -1 });
     res.json(ventas);
   } catch (err) {
     console.error('Error al obtener ventas:', err);
