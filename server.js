@@ -333,6 +333,40 @@ app.post('/api/factura-clientes', async (req, res) => {
     }
 });
 
+// ✅ --- NUEVA RUTA: PUT /api/factura-clientes/:id - Actualizar un cliente ---
+app.put('/api/factura-clientes/:id', async (req, res) => {
+    try {
+        const clienteActualizado = await FacturaCliente.findByIdAndUpdate(
+            req.params.id,
+            req.body,
+            { new: true, runValidators: true } // new: true devuelve el documento actualizado
+        );
+        if (!clienteActualizado) {
+            return res.status(404).json({ error: 'Cliente no encontrado.' });
+        }
+        res.json({ message: 'Cliente actualizado correctamente.', data: clienteActualizado });
+    } catch (err) {
+        // Manejar el error de RUT duplicado
+        if (err.code === 11000) {
+            return res.status(409).json({ error: 'El RUT ingresado ya pertenece a otro cliente.' });
+        }
+        res.status(500).json({ error: 'Error al actualizar el cliente.' });
+    }
+});
+
+// También añadiremos una ruta DELETE para que puedas eliminar clientes
+app.delete('/api/factura-clientes/:id', async (req, res) => {
+    try {
+        const clienteEliminado = await FacturaCliente.findByIdAndDelete(req.params.id);
+        if (!clienteEliminado) {
+            return res.status(404).json({ error: 'Cliente no encontrado.' });
+        }
+        res.json({ message: 'Cliente eliminado correctamente.' });
+    } catch (err) {
+        res.status(500).json({ error: 'Error al eliminar el cliente.' });
+    }
+});
+
 // --- RUTAS PARA PRODUCTOS VIGILADOS (CIERRE ESPECIAL) ---
 const trackedProductSchema = new mongoose.Schema({
     productTitle: {
