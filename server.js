@@ -175,7 +175,13 @@ const saleSchema = new mongoose.Schema({
     user: String, 
     branch: String, 
     date: { type: Date, default: Date.now },
-    localDateString: { type: String, required: true }
+    localDateString: { type: String, required: true },
+    // ✅ NUEVO CAMPO: Referencia al cliente de facturación
+    facturaClienteId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'FacturaCliente',
+        required: false
+    }
 });
 
 const Sale = mongoose.model('Sale', saleSchema, 'Sales'); 
@@ -294,6 +300,36 @@ app.post('/api/cotizaciones', async (req, res) => {
     console.error('--- FIN DEL ERROR ---');
     res.status(500).json({ error: 'Error al guardar la cotización' });
   }
+});
+
+// ✅ --- NUEVO: RUTAS PARA CLIENTES DE FACTURACIÓN ---
+const facturaClienteSchema = new mongoose.Schema({
+    rut: { type: String, required: true, unique: true },
+    nombre: { type: String, required: true },
+    giro: String,
+    direccion: String,
+    comuna: String
+});
+const FacturaCliente = mongoose.model('FacturaCliente', facturaClienteSchema, 'FacturaClientes');
+
+app.get('/api/factura-clientes', async (req, res) => {
+    try {
+        const clientes = await FacturaCliente.find().sort({ nombre: 1 });
+        res.json(clientes);
+    } catch (err) { res.status(500).json({ error: 'Error al obtener clientes.' }); }
+});
+
+app.post('/api/factura-clientes', async (req, res) => {
+    try {
+        const nuevoCliente = new FacturaCliente(req.body);
+        await nuevoCliente.save();
+        res.status(201).json(nuevoCliente);
+    } catch (err) {
+        if (err.code === 11000) {
+            return res.status(409).json({ error: 'El RUT ingresado ya existe.' });
+        }
+        res.status(500).json({ error: 'Error al crear el cliente.' });
+    }
 });
 
 // --- RUTAS PARA PRODUCTOS VIGILADOS (CIERRE ESPECIAL) ---
