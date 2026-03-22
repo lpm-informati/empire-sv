@@ -74,7 +74,7 @@ const Producto = mongoose.model('Producto', new mongoose.Schema({
     title: String, cost: String, champa_unidad: Number, champa_mayor: Number,
     vinculo_unidad: Number, vinculo_mayor: Number, pagina_unidad: Number,
     pagina_mayor: Number, description: String, category: String,
-    champa_stock: Number, vinculo_stock: Number, img: String,gastronomicos_unidad: Number,
+    champa_stock: Number, vinculo_stock: Number, img: String,gastronomicos_unidad: Number, gastronomicos_mayor: Number,
     gastronomicos_stock: Number,ProductGroup: String
 }), 'POSProducts');
 
