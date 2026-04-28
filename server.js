@@ -71,11 +71,22 @@ app.get('/api/auth/profile', authMiddleware, async (req, res) => {
 
 // --- RUTAS DE PRODUCTOS ---
 const Producto = mongoose.model('Producto', new mongoose.Schema({
-    title: String, cost: String, champa_unidad: Number, champa_mayor: Number,
-    vinculo_unidad: Number, vinculo_mayor: Number, pagina_unidad: Number,
-    pagina_mayor: Number, description: String, category: String,
-    champa_stock: Number, vinculo_stock: Number, img: String,gastronomicos_unidad: Number, gastronomicos_mayor: Number,
-    gastronomicos_stock: Number,ProductGroup: String
+    title: String, 
+    cost: String, 
+    champa_unidad: Number, 
+    champa_mayor: Number,
+    mayorista_x10: Number,
+    mayorista_x100: Number,
+      pagina_unidad: Number,
+    pagina_mayor: Number, 
+    description: String, 
+    category: String,
+    champa_stock: Number, 
+    mayorista_stock: Number, 
+    img: String,gastronomicos_unidad: Number,
+     gastronomicos_mayor: Number,
+    gastronomicos_stock: Number,
+    ProductGroup: String
 }), 'POSProducts');
 
 app.get('/api/productos', async (req, res) => {
